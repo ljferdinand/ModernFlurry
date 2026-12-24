@@ -1,0 +1,87 @@
+# CI: builds and tests both platforms on every push to main and every pull request.
+#
+# GitHub-hosted runners only. A public repository must never run on a self-hosted runner:
+# anyone can open a pull request, and its code would run on that machine. No secrets are
+# used here, so a pull request from a fork gets exactly what everyone else does. The macOS
+# build signs ad hoc (the build's own fallback when no Developer ID is in the keychain), so
+# its artifact runs on the Mac that built it but is not for distribution; releases are made
+# by release.yml from a tag.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the build number counts the commits (CMakeLists.txt)
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --parallel 4
+
+      - name: Upload ModernFlurry.scr
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModernFlurry-Windows-x64-ci
+          path: build/Release/ModernFlurry.scr
+          if-no-files-found: error
+          retention-days: 14
+
+  macos:
+    name: macOS 15+ (Apple Silicon)
+    runs-on: macos-15   # Apple Silicon; the build is arm64 only
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build (app, extension and tests)
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+
+      - name: Check the extension kept its sandbox
+        # An app extension without com.apple.security.app-sandbox does not load.
+        run: |
+          set -euo pipefail
+          APPEX="build/ModernFlurry.app/Contents/PlugIns/ModernFlurryExtension.appex"
+          codesign --verify --deep --strict --verbose=2 build/ModernFlurry.app
+          codesign -d --entitlements :- "$APPEX" 2>/dev/null | grep -q 'com.apple.security.app-sandbox'
+
+      - name: Package
+        run: ditto -c -k --keepParent build/ModernFlurry.app build/ModernFlurry-macOS-arm64-ci.zip
+
+      - name: Upload the app (ad hoc signed, not for distribution)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModernFlurry-macOS-arm64-ci
+          path: build/ModernFlurry-macOS-arm64-ci.zip
+          if-no-files-found: error
+          retention-days: 14

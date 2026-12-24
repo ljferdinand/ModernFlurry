@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>ModernFlurry</string>
+    <key>CFBundleExecutable</key>
+    <string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.ljferdinand.modernflurry.extension</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>ModernFlurryExtension</string>
+    <key>CFBundlePackageType</key>
+    <string>XPC!</string>
+    <key>CFBundleShortVersionString</key>
+    <string>${PROJECT_VERSION}</string>
+    <key>CFBundleVersion</key>
+    <string>${FLURRY_BUNDLE_VERSION}</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>15.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>ModernFlurry listens to what your Mac is playing so the screen saver can move with the music. Nothing is recorded or saved.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>ModernFlurry listens to the audio input you chose in Options so the screen saver can move with the sound. Nothing is recorded or saved.</string>
+    <key>NSExtension</key>
+    <dict>
+        <key>NSExtensionPointIdentifier</key>
+        <string>com.apple.screensaver</string>
+        <key>NSExtensionPointVersion</key>
+        <string>1.0</string>
+        <key>NSExtensionPrincipalClass</key>
+        <string>ModernFlurryExtension</string>
+    </dict>
+    <key>NSExtensionContextClass</key>
+    <string>ScreenSaverExtensionContext</string>
+    <key>SSEHasConfigureSheet</key>
+    <true/>
+    <key>SSENeedsAnimationTimer</key>
+    <true/>
+    <key>ScreenSaverViewControllerClass</key>
+    <string>ModernFlurryViewController</string>
+    <key>ScreenSaverConfigurationSheetViewControllerClass</key>
+    <string>ModernFlurryConfigurationViewController</string>
+    <key>ScreenSaverConfigurationViewControllerClass</key>
+    <string>ModernFlurryConfigurationViewController</string>
+</dict>
+</plist>

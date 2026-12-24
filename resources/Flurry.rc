@@ -1,0 +1,269 @@
+// Microsoft Visual C++ generated resource script.
+//
+#include "resource.h"
+#include "BuildInfo.h"   // the version, for VS_VERSION_INFO below: build/generated, stamped by every build
+
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#define APSTUDIO_HIDDEN_SYMBOLS
+#include "windows.h"
+#undef APSTUDIO_HIDDEN_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+// English (U.S.) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)
+#ifdef _WIN32
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+#pragma code_page(1252)
+#endif //_WIN32
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Icon
+//
+
+// Icon with lowest ID value placed first to ensure application icon
+// remains consistent on all systems.
+IDI_FLURRY32            ICON                    "Flurry.ico"
+IDI_SMALL               ICON                    "small.ico"
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Manifest
+//
+
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "Flurry.manifest"
+
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Accelerator
+//
+
+IDC_FLURRY32 ACCELERATORS 
+BEGIN
+    "?",            IDM_ABOUT,              ASCII,  ALT
+    "/",            IDM_ABOUT,              ASCII,  ALT
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Dialog
+//
+
+IDD_ABOUTBOX DIALOGEX 22, 17, 236, 128
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_CAPTION | WS_SYSMENU
+CAPTION "About ModernFlurry"
+FONT 9, "Segoe UI", 400, 0, 0x0
+BEGIN
+    ICON            IDI_FLURRY32,IDC_MYICON,14,8,21,20
+    LTEXT           "ModernFlurry",IDC_ABOUT_VERSION,42,8,186,9
+    LTEXT           "By Luke Ferdinand, from Flurry by Calum Robinson",IDC_STATIC,42,18,186,16
+    LTEXT           "Credits and License:",IDC_STATIC,10,34,120,9
+    EDITTEXT        IDC_LICENSE,8,45,220,56,ES_MULTILINE | ES_READONLY | WS_VSCROLL
+    PUSHBUTTON      "&Copy Diagnostics",IDC_COPY_DIAGNOSTICS,8,106,78,14
+    PUSHBUTTON      "&Report a Problem...",IDC_REPORT_PROBLEM,90,106,84,14
+    DEFPUSHBUTTON   "OK",IDOK2,178,106,50,14
+END
+
+DLG_SCRNSAVECONFIGURE DIALOGEX 0, 0, 248, 314
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | 
+    WS_SYSMENU
+CAPTION "ModernFlurry Options"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    LTEXT           "&Preset:",IDC_STATIC,7,7,234,9
+    COMBOBOX        IDC_PRESET,7,17,234,115,CBS_DROPDOWNLIST | 
+                    CBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&Multi-Monitor:",IDC_STATIC,7,35,234,9
+    COMBOBOX        IDC_MULTIMON,7,45,234,70,CBS_DROPDOWNLIST | 
+                    CBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&HDR Output:",IDC_STATIC,7,63,234,9
+    COMBOBOX        IDC_HDR,7,73,234,70,CBS_DROPDOWNLIST | 
+                    CBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "Sync R&GB hardware (Windows 11 Dynamic Lighting)",
+                    IDC_RGB_SYNC,7,93,234,12,WS_TABSTOP
+    LTEXT           "&Audio Reactivity:",IDC_STATIC,7,110,234,9
+    COMBOBOX        IDC_AUDIO_SOURCE,7,120,234,90,CBS_DROPDOWNLIST | 
+                    CBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Sensiti&vity:",IDC_AUDIO_GAIN_LBL,7,140,48,10
+    CONTROL         "",IDC_AUDIO_GAIN,"msctls_trackbar32",
+                    TBS_HORZ | TBS_NOTICKS | WS_TABSTOP,58,138,144,15
+    RTEXT           "1.00x",IDC_AUDIO_GAIN_VAL,204,140,37,10
+    GROUPBOX        "Custom Preset Parameters",IDC_CUSTOM_GROUP,7,158,234,128
+    LTEXT           "&Color Mode:",IDC_CUSTOM_COLOR_LBL,14,173,48,10
+    COMBOBOX        IDC_CUSTOM_COLOR,66,171,168,125,CBS_DROPDOWNLIST | 
+                    CBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&Streams:",IDC_CUSTOM_STREAMS_LBL,14,193,48,10
+    CONTROL         "",IDC_CUSTOM_STREAMS,"msctls_trackbar32",
+                    TBS_HORZ | TBS_NOTICKS | WS_TABSTOP,64,191,134,15
+    RTEXT           "5",IDC_CUSTOM_STREAMS_VAL,200,193,34,10
+    LTEXT           "&Thickness:",IDC_CUSTOM_THICKNESS_LBL,14,213,48,10
+    CONTROL         "",IDC_CUSTOM_THICKNESS,"msctls_trackbar32",
+                    TBS_HORZ | TBS_NOTICKS | WS_TABSTOP,64,211,134,15
+    RTEXT           "10000",IDC_CUSTOM_THICKNESS_VAL,200,213,34,10
+    LTEXT           "Sp&eed:",IDC_CUSTOM_SPEED_LBL,14,233,48,10
+    CONTROL         "",IDC_CUSTOM_SPEED,"msctls_trackbar32",
+                    TBS_HORZ | TBS_NOTICKS | WS_TABSTOP,64,231,134,15
+    RTEXT           "1.00x",IDC_CUSTOM_SPEED_VAL,200,233,34,10
+    LTEXT           "&Brightness:",IDC_CUSTOM_BRIGHTNESS_LBL,14,253,48,10
+    CONTROL         "",IDC_CUSTOM_BRIGHTNESS,"msctls_trackbar32",
+                    TBS_HORZ | TBS_NOTICKS | WS_TABSTOP,64,251,134,15
+    RTEXT           "1.00x",IDC_CUSTOM_BRIGHTNESS_VAL,200,253,34,10
+    PUSHBUTTON      "&Reset Custom",IDC_CUSTOM_RESET,14,268,62,13
+    PUSHBUTTON      "&Import...",IDC_CUSTOM_IMPORT,128,268,50,13
+    PUSHBUTTON      "E&xport...",IDC_CUSTOM_EXPORT,182,268,52,13
+    LTEXT           "",IDC_BUILD_VERSION,7,296,72,10
+    PUSHBUTTON      "Ab&out...",IDC_ABOUTBUTTON,81,293,50,14
+    PUSHBUTTON      "Cancel",IDCANCEL,136,293,50,14
+    DEFPUSHBUTTON   "OK",IDOK,191,293,50,14
+END
+
+
+#ifdef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// TEXTINCLUDE
+//
+
+1 TEXTINCLUDE 
+BEGIN
+    "resource.h\0"
+END
+
+2 TEXTINCLUDE 
+BEGIN
+    "#define APSTUDIO_HIDDEN_SYMBOLS\r\n"
+    "#include ""windows.h""\r\n"
+    "#undef APSTUDIO_HIDDEN_SYMBOLS\r\n"
+    "\0"
+END
+
+3 TEXTINCLUDE 
+BEGIN
+    "\r\n"
+    "\0"
+END
+
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// DESIGNINFO
+//
+
+#ifdef APSTUDIO_INVOKED
+GUIDELINES DESIGNINFO 
+BEGIN
+    IDD_ABOUTBOX, DIALOG
+    BEGIN
+        LEFTMARGIN, 8
+        RIGHTMARGIN, 228
+        TOPMARGIN, 8
+        BOTTOMMARGIN, 120
+    END
+
+    DLG_SCRNSAVECONFIGURE, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        RIGHTMARGIN, 241
+        TOPMARGIN, 7
+        BOTTOMMARGIN, 307
+    END
+END
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE 
+BEGIN
+    IDS_APP_TITLE           "Flurry"
+    ID_RANDOM               "Random"
+    ID_CLASSIC              "Classic"
+    ID_WATER                "Water"
+    ID_FIRE                 "Fire"
+    ID_PSYCHEDELIC          "Psychedelic"
+    IDC_FLURRY32            "FLURRY32"
+    ID_RGB                  "RGB"
+    ID_BINARY               "Binary"
+END
+
+STRINGTABLE 
+BEGIN
+    ID_INSANE               "Intense"
+END
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Version
+//
+// What the .scr's Properties show (C12.19.2026b, 2026-12-24, from Gemini's review): the
+// numbers and the label from BuildInfo.h, so each build carries its own. Visual Studio's
+// build tracks the .rc's includes and recompiles it when BuildInfo.h changes. The copyright
+// is LICENSE's two lines.
+
+#define FLURRY_RC_STR(x) #x
+#define FLURRY_RC_VERSION(a, b, c, d) FLURRY_RC_STR(a.b.c.d)
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION FLURRY_VERSION_MAJOR,FLURRY_VERSION_MINOR,FLURRY_BUILD_NUMBER,0
+ PRODUCTVERSION FLURRY_VERSION_MAJOR,FLURRY_VERSION_MINOR,FLURRY_BUILD_NUMBER,0
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+#ifdef _DEBUG
+ FILEFLAGS VS_FF_DEBUG
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "Luke Ferdinand"
+            VALUE "FileDescription", "ModernFlurry screen saver"
+            VALUE "FileVersion", FLURRY_RC_VERSION(FLURRY_VERSION_MAJOR, FLURRY_VERSION_MINOR, FLURRY_BUILD_NUMBER, 0)
+            VALUE "InternalName", "ModernFlurry"
+            VALUE "LegalCopyright", "Copyright (c) 2002-2003, Calum Robinson, Tobias Sargeant, Phuong LeCong. Copyright (c) 2026, Luke Ferdinand. BSD license."
+            VALUE "OriginalFilename", "ModernFlurry.scr"
+            VALUE "ProductName", "ModernFlurry"
+            VALUE "ProductVersion", FLURRY_BUILD_LABEL
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
+
+#endif    // English (U.S.) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+
+#ifndef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 3 resource.
+//
+
+
+/////////////////////////////////////////////////////////////////////////////
+#endif    // not APSTUDIO_INVOKED
+

@@ -1,0 +1,26 @@
+# Build output
+build/
+build-*/
+build_*/
+dist/
+
+# macOS bundles and installers
+*.app/
+*.appex/
+*.saver/
+*.dmg
+
+# Windows build artifacts
+*.scr
+*.dll
+*.7z
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+
+# Editor and OS
+.DS_Store
+.claude/settings.local.json

@@ -1,0 +1,232 @@
+# Release: builds both platforms from a version tag (v1.1.0 and so on) and creates a DRAFT
+# GitHub Release with the binaries, their debug symbols and SHA-256 checksums. Nothing is
+# published until the draft is checked and published by hand (docs/RELEASING.md).
+#
+# Signing is optional. It comes from secrets in the "release" environment:
+#   MACOS_CERTIFICATE_P12       base64 of a Developer ID Application certificate with its key (.p12)
+#   MACOS_CERTIFICATE_PASSWORD  that .p12's password
+#   MACOS_SIGN_IDENTITY         "Developer ID Application: Name (TEAMID)"
+#   NOTARY_KEY_P8               base64 of an App Store Connect API key (.p8), for notarization
+#   NOTARY_KEY_ID, NOTARY_ISSUER_ID
+# Without them the Mac build is signed ad hoc and not notarized, and the draft says so.
+# The Windows build is not code-signed.
+#
+# GitHub-hosted runners only: a public repository must never use a self-hosted runner.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:   # run from a tag (the "Use workflow from" menu) to rebuild that tag's draft
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the build number counts the commits (CMakeLists.txt)
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --parallel 4
+
+      - name: Put LICENSE beside the binaries
+        # In the same folder, so the artifact keeps one flat layout (upload-artifact keeps paths
+        # relative to the files' common folder). The BSD license asks binaries to carry it.
+        run: Copy-Item LICENSE build/Release/LICENSE
+
+      - name: Upload
+        # The PDB goes with the release it matches, so a crash dump from someone's PC can be read.
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            build/Release/ModernFlurry.scr
+            build/Release/ModernFlurry.pdb
+            build/Release/LICENSE
+          if-no-files-found: error
+
+  macos:
+    name: macOS 15+ (Apple Silicon)
+    runs-on: macos-15
+    environment: release
+    env:
+      CAN_SIGN: ${{ secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_SIGN_IDENTITY != '' }}
+      CAN_NOTARIZE: ${{ secrets.NOTARY_KEY_P8 != '' && secrets.NOTARY_KEY_ID != '' && secrets.NOTARY_ISSUER_ID != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Import the signing certificate
+        if: env.CAN_SIGN == 'true'
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/cert.p12"
+
+      - name: Configure
+        env:
+          IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          # "-" is ad hoc: the build then never looks for an identity in the keychain.
+          if [[ "$CAN_SIGN" == "true" ]]; then ID="$IDENTITY"; else ID="-"; fi
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DFLURRY_CODESIGN_IDENTITY="$ID"
+
+      - name: Build (app, extension and tests)
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+
+      - name: Debug symbols
+        # Signing below does not change the binaries' UUIDs, so these still match after it.
+        run: |
+          set -euo pipefail
+          APP="build/ModernFlurry.app"
+          APPEX="$APP/Contents/PlugIns/ModernFlurryExtension.appex"
+          SYMS="build/dSYMs"
+          rm -rf "$SYMS" && mkdir -p "$SYMS"
+          dsymutil "$APPEX/Contents/MacOS/ModernFlurryExtension" -o "$SYMS/ModernFlurryExtension.appex.dSYM"
+          dsymutil "$APP/Contents/MacOS/ModernFlurry" -o "$SYMS/ModernFlurry.app.dSYM"
+          dwarfdump --uuid "$SYMS"/*.dSYM
+          ditto -c -k --keepParent "$SYMS" build/ModernFlurry-macOS-arm64-dSYMs.zip
+
+      - name: Sign for distribution
+        if: env.CAN_SIGN == 'true'
+        env:
+          IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          APP="build/ModernFlurry.app"
+          APPEX="$APP/Contents/PlugIns/ModernFlurryExtension.appex"
+          # Again, with the secure timestamp notarization needs. --force replaces the build's
+          # signature entirely, so the entitlements must be given again, inside out: without
+          # them the extension loses its sandbox and will not load.
+          codesign --force --options runtime --timestamp --sign "$IDENTITY" \
+            --entitlements macos/appex/ModernFlurryExtension.entitlements "$APPEX"
+          codesign --force --options runtime --timestamp --sign "$IDENTITY" \
+            --entitlements macos/appex/ModernFlurryHost.entitlements "$APP"
+
+      - name: Verify the signature and the extension's sandbox
+        run: |
+          set -euo pipefail
+          APP="build/ModernFlurry.app"
+          APPEX="$APP/Contents/PlugIns/ModernFlurryExtension.appex"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          if ! codesign -d --entitlements :- "$APPEX" 2>/dev/null | grep -q 'com.apple.security.app-sandbox'; then
+            echo "::error::$APPEX lacks com.apple.security.app-sandbox; the extension would not load"
+            exit 1
+          fi
+
+      - name: Package the DMG
+        run: |
+          set -euo pipefail
+          STAGING="$(mktemp -d)"
+          cp -R build/ModernFlurry.app "$STAGING/"
+          cp LICENSE "$STAGING/LICENSE.txt"   # also inside the app, in Contents/Resources
+          ln -s /Applications "$STAGING/Applications"
+          hdiutil create -volname ModernFlurry -srcfolder "$STAGING" -ov -format UDZO build/ModernFlurry-macOS-arm64.dmg
+
+      - name: Notarize
+        if: env.CAN_SIGN == 'true' && env.CAN_NOTARIZE == 'true'
+        env:
+          KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          ISSUER: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          echo "$KEY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+          xcrun notarytool submit build/ModernFlurry-macOS-arm64.dmg \
+            --key "$RUNNER_TEMP/notary.p8" --key-id "$KEY_ID" --issuer "$ISSUER" --wait
+          rm -f "$RUNNER_TEMP/notary.p8"
+          xcrun stapler staple build/ModernFlurry-macOS-arm64.dmg
+          xcrun stapler validate build/ModernFlurry-macOS-arm64.dmg
+
+      - name: Record how it was signed
+        run: |
+          if [[ "$CAN_SIGN" == "true" && "$CAN_NOTARIZE" == "true" ]]; then echo "signed with a Developer ID and notarized"
+          elif [[ "$CAN_SIGN" == "true" ]]; then echo "signed with a Developer ID but not notarized"
+          else echo "signed ad hoc and not notarized"; fi > build/macos-signing.txt
+          cat build/macos-signing.txt
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            build/ModernFlurry-macOS-arm64.dmg
+            build/ModernFlurry-macOS-arm64-dSYMs.zip
+            build/macos-signing.txt
+          if-no-files-found: error
+
+      - name: Remove the temporary keychain
+        if: always() && env.CAN_SIGN == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/release.keychain-db" || true
+
+  publish:
+    name: Draft the GitHub Release
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the builds
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum windows/ModernFlurry.scr macos/ModernFlurry-macOS-arm64.dmg \
+                    windows/ModernFlurry.pdb macos/ModernFlurry-macOS-arm64-dSYMs.zip \
+            | sed 's#  [a-z]*/#  #' > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in v*) ;; *) echo "::error::$TAG is not a version tag"; exit 1 ;; esac
+          NOTES="The Mac build is $(cat dist/macos/macos-signing.txt). The Windows build is not code-signed, so Windows SmartScreen may ask before it first runs."
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
+            --title "ModernFlurry $TAG" --notes "$NOTES" \
+            dist/windows/ModernFlurry.scr \
+            dist/macos/ModernFlurry-macOS-arm64.dmg \
+            dist/windows/ModernFlurry.pdb \
+            dist/macos/ModernFlurry-macOS-arm64-dSYMs.zip \
+            dist/windows/LICENSE \
+            dist/SHA256SUMS.txt
