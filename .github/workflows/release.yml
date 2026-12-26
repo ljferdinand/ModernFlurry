@@ -172,6 +172,18 @@ jobs:
           ln -s /Applications "$STAGING/Applications"
           hdiutil create -volname ModernFlurry -srcfolder "$STAGING" -ov -format UDZO build/ModernFlurry-macOS-arm64.dmg
 
+      - name: Sign the DMG
+        # The disk image carries a signature of its own, as Apple advises for a DMG: without one,
+        # Gatekeeper's check of the image itself reports "no usable signature" even when the app
+        # inside is signed and notarized (Luke, checking the first v1.1.0 draft, 2026-12-25).
+        if: env.CAN_SIGN == 'true'
+        env:
+          IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          codesign --force --sign "$IDENTITY" --timestamp build/ModernFlurry-macOS-arm64.dmg
+          codesign --verify --verbose=2 build/ModernFlurry-macOS-arm64.dmg
+
       - name: Notarize
         if: env.CAN_SIGN == 'true' && env.CAN_NOTARIZE == 'true'
         env:
@@ -186,6 +198,12 @@ jobs:
           rm -f "$RUNNER_TEMP/notary.p8"
           xcrun stapler staple build/ModernFlurry-macOS-arm64.dmg
           xcrun stapler validate build/ModernFlurry-macOS-arm64.dmg
+          # What a downloader's Mac will decide: Gatekeeper's verdict on the image and on the app inside.
+          spctl -a -t open --context context:primary-signature -vv build/ModernFlurry-macOS-arm64.dmg
+          MOUNT="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" build/ModernFlurry-macOS-arm64.dmg
+          spctl -a -t exec -vv "$MOUNT/ModernFlurry.app"
+          hdiutil detach "$MOUNT"
 
       - name: Record how it was signed
         run: |
