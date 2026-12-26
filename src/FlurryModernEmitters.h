@@ -892,19 +892,37 @@ private:
         }
         slot += advent;
 
-        // The comet's head from Dec 25: a bright nucleus inside a soft blue-white coma, just
-        // below the third strand, and down 0.14 hh with it (kHook in StrandPoint).
+        /* The comet's head from Dec 25: a bright nucleus inside a soft blue-white coma, gliding
+         * head first, away from its tails (Luke, 2026-12-25: a still comet looked painted on). A
+         * pass runs kCometPass seconds down and to the right, along the line its tails point back
+         * up, kCometTrack of a worldRadius in all: about 3 px a second on the MacBook panel, slow
+         * enough to stay a comet and quick enough to see. Its whole path keeps to the open sky
+         * between the third strand and the fourth (kHook in StrandPoint). It fades in over a
+         * pass's first eighth and out over its last, slipping back unseen to come round again,
+         * and sheds its tails in proportion, so they thin with it. The tails are particles shed
+         * as it goes, so they stream out behind it of themselves. A run starts a third of the way
+         * into a pass, with the comet already lit. */
+        constexpr double kCometPass  = 160.0;
+        constexpr float  kCometTrack = 0.50f;
+        constexpr double kCometStart = 0.35;
         const bool comet = adventLit >= 25;
-        const FlurryVec3 head = turn(0.28f * hw, -0.26f * hh);
         const float tailAngle = 2.618f + static_cast<float>(skyAngle);   // 150 degrees, away from a sun below the horizon
+        const float heading   = tailAngle - 3.14159265f;                 // head first, away from its tails
+        const float pass      = static_cast<float>(std::fmod(elapsedTime / kCometPass + kCometStart, 1.0));
+        const float along     = (pass - 0.5f) * kCometTrack * wr;
+        const FlurryVec3 path = turn(0.28f * hw, -0.37f * hh);
+        const FlurryVec3 head{ path.x + along * std::cos(heading), path.y + along * std::sin(heading), path.z };
+        const float fadeIn    = ClampVal(pass / 0.125f, 0.0f, 1.0f);
+        const float fadeOut   = ClampVal((1.0f - pass) / 0.125f, 0.0f, 1.0f);
+        const float cometShine = fadeIn * fadeIn * (3.0f - 2.0f * fadeIn) * fadeOut * fadeOut * (3.0f - 2.0f * fadeOut);
         const size_t cometKept = (std::min)(static_cast<size_t>(2), pool.size() - slot);
         constexpr float kNucleus[3] = { 0.95f, 0.97f, 1.00f };
         constexpr float kComa[3]    = { 0.55f, 0.75f, 1.00f };
         for (size_t c = 0; c < cometKept; ++c) {
             ModernSmokeParticle& p = pool[slot + c];
-            if (!comet) { p.alive = 0; continue; }
-            if (c == 0) keep(p, head, cfg.particleBaseSize * ws * 4.5f, 1.0f, kNucleus, 1.60f);
-            else        keep(p, head, cfg.particleBaseSize * ws * 14.0f, 1.0f, kComa, 0.28f);
+            if (!comet || cometShine <= 0.0f) { p.alive = 0; continue; }
+            if (c == 0) keep(p, head, cfg.particleBaseSize * ws * 4.5f, cometShine, kNucleus, 1.60f);
+            else        keep(p, head, cfg.particleBaseSize * ws * 14.0f, cometShine, kComa, 0.28f);
         }
         slot += cometKept;
         const size_t kept = slot;
@@ -987,7 +1005,7 @@ private:
             };
             for (int k = 0; k < 3; ++k) {
                 const Tail& tl = kTails[k];
-                cometAccum_[k] += tl.rate * stepDt;
+                cometAccum_[k] += tl.rate * cometShine * stepDt;   // shed as brightly as the head shines
                 const int count = static_cast<int>(cometAccum_[k]);
                 cometAccum_[k] -= static_cast<float>(count);
                 for (int c = 0; c < count; ++c) {
